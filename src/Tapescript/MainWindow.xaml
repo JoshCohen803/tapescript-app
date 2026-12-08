@@ -96,7 +96,7 @@
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
             <Grid>
 
-                <!-- ---------- Transcribe page ---------- -->
+                <!-- Transcribe page -->
                 <Grid x:Name="TranscribePage" Margin="32,24,32,24">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -207,7 +207,7 @@
                     </Border>
                 </Grid>
 
-                <!-- ---------- Settings page ---------- -->
+                <!-- Settings page -->
                 <Grid x:Name="SettingsPage" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
