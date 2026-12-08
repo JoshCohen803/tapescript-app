@@ -2,12 +2,17 @@ using System.Text.Json;
 
 namespace Tapescript.Services;
 
+/// <summary>Saved defaults (Settings page). Each session starts from these.</summary>
 public class Settings
 {
     public ModelChoice Model { get; set; } = ModelChoice.Balanced;
     public string Language { get; set; } = "en";
+    /// <summary>-1 = off, 0 = detect automatically, 2+ = exact count.</summary>
+    public int Speakers { get; set; } = 0;
     public string Vocabulary { get; set; } = "";
     public bool Timestamps { get; set; }
+
+    public Settings Clone() => (Settings)MemberwiseClone();
 
     public static Settings Load()
     {

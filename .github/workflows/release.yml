@@ -35,6 +35,10 @@ jobs:
           if (-not $v) { $v = (Get-Content version.txt -Raw).Trim() }
           echo "VERSION=$($v.TrimStart('v'))" >> $env:GITHUB_ENV
 
+      - name: Get speaker models
+        shell: pwsh
+        run: ./.github/scripts/get-speaker-models.ps1
+
       - name: Publish
         run: dotnet publish src/Tapescript/Tapescript.csproj -c Release -r win-x64 --self-contained -o publish -p:Version=${{ env.VERSION }}
 

@@ -8,9 +8,9 @@ public static class ModelManager
 {
     public static string DisplayName(ModelChoice c) => c switch
     {
-        ModelChoice.Fast => "Fast (Base)",
-        ModelChoice.Balanced => "Balanced (Small) — recommended",
-        ModelChoice.Best => "Best (Large v3 Turbo) — slower",
+        ModelChoice.Fast => "Fast",
+        ModelChoice.Balanced => "Balanced (recommended)",
+        ModelChoice.Best => "Best (slower)",
         _ => c.ToString()
     };
 

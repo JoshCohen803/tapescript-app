@@ -1,28 +1,56 @@
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Tapescript.Services;
 
-public static class TranscriptFormatter
+/// <summary>
+/// Turns segments into transcript text, one piece at a time so it can stream.
+/// With speakers: a new paragraph "Name: …" each time the speaker changes.
+/// With timestamps: one line per segment, "[00:01:23] Name: …".
+/// </summary>
+public class TranscriptFormatter(bool timestamps, Func<int, string> nameOf)
 {
-    public static string PlainText(IEnumerable<Segment> segments, bool timestamps)
+    private int _lastSpeaker = -1;
+    private bool _first = true;
+
+    public string Piece(Segment s)
     {
         var sb = new StringBuilder();
-        bool first = true;
-        foreach (var s in segments)
+        bool speakerChanged = s.Speaker != _lastSpeaker;
+        string label = s.Speaker > 0 ? nameOf(s.Speaker) + ": " : "";
+
+        if (timestamps)
         {
-            sb.Append(Piece(s, timestamps, first));
-            first = false;
+            if (!_first && s.Speaker > 0 && speakerChanged) sb.AppendLine();
+            sb.Append($"[{s.Start:hh\\:mm\\:ss}] ").Append(label).Append(s.Text).AppendLine();
         }
+        else if (s.Speaker > 0 && speakerChanged)
+        {
+            if (!_first) sb.AppendLine().AppendLine();
+            sb.Append(label).Append(s.Text);
+        }
+        else
+        {
+            sb.Append(_first ? s.Text : " " + s.Text);
+        }
+
+        _first = false;
+        _lastSpeaker = s.Speaker;
         return sb.ToString();
     }
 
-    /// <summary>The text one segment adds to the transcript (used for live streaming).</summary>
-    public static string Piece(Segment s, bool timestamps, bool first) =>
-        timestamps
-            ? $"[{s.Start:hh\\:mm\\:ss}] {s.Text}{Environment.NewLine}"
-            : (first ? s.Text : " " + s.Text);
+    public static string Full(IEnumerable<Segment> segments, bool timestamps, Func<int, string> nameOf)
+    {
+        var f = new TranscriptFormatter(timestamps, nameOf);
+        return string.Concat(segments.Select(f.Piece));
+    }
 
-    public static string Srt(IEnumerable<Segment> segments)
+    /// <summary>Renames a speaker label everywhere in (possibly edited) text.</summary>
+    public static string RenameSpeaker(string text, string oldName, string newName) =>
+        Regex.Replace(text, @"(^|\] )" + Regex.Escape(oldName) + ":", "$1" + newName.Replace("$", "$$") + ":",
+            RegexOptions.Multiline);
+
+    public static string Srt(IEnumerable<Segment> segments, Func<int, string> nameOf)
     {
         var sb = new StringBuilder();
         int i = 1;
@@ -30,7 +58,7 @@ public static class TranscriptFormatter
         {
             sb.AppendLine(i++.ToString());
             sb.AppendLine($"{Stamp(s.Start)} --> {Stamp(s.End)}");
-            sb.AppendLine(s.Text);
+            sb.AppendLine(s.Speaker > 0 ? $"{nameOf(s.Speaker)}: {s.Text}" : s.Text);
             sb.AppendLine();
         }
         return sb.ToString();

@@ -2,11 +2,12 @@ using Whisper.net;
 
 namespace Tapescript.Services;
 
-public record Segment(TimeSpan Start, TimeSpan End, string Text);
+/// <param name="Speaker">1-based speaker number, or 0 when speakers aren't labelled.</param>
+public record Segment(TimeSpan Start, TimeSpan End, string Text, int Speaker = 0);
 
 public static class Transcriber
 {
-    public static async Task<List<Segment>> RunAsync(
+    public static async Task RunAsync(
         string modelPath, Stream wav, string language, string? vocabulary,
         IProgress<int> progress, IProgress<Segment> onSegment, CancellationToken ct)
     {
@@ -23,15 +24,11 @@ public static class Transcriber
 
         using var processor = builder.Build();
 
-        var segments = new List<Segment>();
         await foreach (var r in processor.ProcessAsync(wav, ct))
         {
             var text = r.Text.Trim();
-            if (text.Length == 0) continue;
-            var segment = new Segment(r.Start, r.End, text);
-            segments.Add(segment);
-            onSegment.Report(segment); // stream each line to the UI as it's ready
+            if (text.Length > 0)
+                onSegment.Report(new Segment(r.Start, r.End, text)); // stream each line to the UI
         }
-        return segments;
     }
 }

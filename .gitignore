@@ -5,3 +5,4 @@ Releases/
 .vs/
 *.user
 *.suo
+src/Tapescript/DiarizationModels/
