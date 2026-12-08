@@ -20,7 +20,7 @@ The first transcription with each accuracy level downloads that model once (abou
 ## Publishing an update
 
 1. Push your changes to `main`. The **Build** workflow checks that the app compiles.
-2. Push a version tag, for example `git tag v0.2.0 && git push origin v0.2.0`. You can also go to **Actions → Release → Run workflow** on GitHub and enter the version. Either way, it must be higher than the last release.
+2. Change the number in `version.txt` (for example `0.2.0`) and push it to `main`. You can also go to **Actions → Release → Run workflow** on GitHub and enter the version. Either way, it must be higher than the last release.
 3. The workflow builds the installer and publishes the GitHub release. Installed copies show an **Update & restart** banner the next time they open.
 
 ## Tech

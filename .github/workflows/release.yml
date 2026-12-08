@@ -1,9 +1,10 @@
 name: Release
 
-# Runs when a tag like v0.1.0 is pushed, or manually: Actions → Release → Run workflow
+# Runs when version.txt changes on main, or manually: Actions → Release → Run workflow
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['version.txt']
   workflow_dispatch:
     inputs:
       version:
@@ -16,7 +17,6 @@ permissions:
 env:
   VPK_VERSION: '1.2.161'
   REPO_URL: https://github.com/${{ github.repository }}
-  VERSION: ${{ inputs.version || github.ref_name }}
 
 jobs:
   release:
@@ -30,7 +30,10 @@ jobs:
 
       - name: Clean version
         shell: pwsh
-        run: echo "VERSION=$('${{ env.VERSION }}'.TrimStart('v'))" >> $env:GITHUB_ENV
+        run: |
+          $v = '${{ inputs.version }}'
+          if (-not $v) { $v = (Get-Content version.txt -Raw).Trim() }
+          echo "VERSION=$($v.TrimStart('v'))" >> $env:GITHUB_ENV
 
       - name: Publish
         run: dotnet publish src/Tapescript/Tapescript.csproj -c Release -r win-x64 --self-contained -o publish -p:Version=${{ env.VERSION }}
