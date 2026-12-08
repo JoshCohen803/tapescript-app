@@ -1,0 +1,42 @@
+name: Release
+
+# Run from GitHub: Actions → Release → Run workflow → enter a version like 0.1.0
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version number (e.g. 0.1.0) — must be higher than the last release'
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  VPK_VERSION: '1.2.161'
+  REPO_URL: https://github.com/${{ github.repository }}
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish
+        run: dotnet publish src/Tapescript/Tapescript.csproj -c Release -r win-x64 --self-contained -o publish -p:Version=${{ inputs.version }}
+
+      - name: Install Velopack CLI
+        run: dotnet tool install -g vpk --version ${{ env.VPK_VERSION }}
+
+      - name: Get previous release (for small delta updates)
+        continue-on-error: true
+        run: vpk download github --repoUrl ${{ env.REPO_URL }} --token ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pack installer
+        run: vpk pack --packId Tapescript --packVersion ${{ inputs.version }} --packDir publish --mainExe Tapescript.exe --packTitle "Tapescript"
+
+      - name: Upload to GitHub Releases
+        run: vpk upload github --repoUrl ${{ env.REPO_URL }} --publish --releaseName "Tapescript ${{ inputs.version }}" --tag v${{ inputs.version }} --token ${{ secrets.GITHUB_TOKEN }}
