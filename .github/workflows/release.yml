@@ -1,7 +1,9 @@
 name: Release
 
-# Run from GitHub: Actions → Release → Run workflow → enter a version like 0.1.0
+# Runs when a tag like v0.1.0 is pushed, or manually: Actions → Release → Run workflow
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       version:
@@ -14,6 +16,7 @@ permissions:
 env:
   VPK_VERSION: '1.2.161'
   REPO_URL: https://github.com/${{ github.repository }}
+  VERSION: ${{ inputs.version || github.ref_name }}
 
 jobs:
   release:
@@ -25,8 +28,12 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Clean version
+        shell: pwsh
+        run: echo "VERSION=$('${{ env.VERSION }}'.TrimStart('v'))" >> $env:GITHUB_ENV
+
       - name: Publish
-        run: dotnet publish src/Tapescript/Tapescript.csproj -c Release -r win-x64 --self-contained -o publish -p:Version=${{ inputs.version }}
+        run: dotnet publish src/Tapescript/Tapescript.csproj -c Release -r win-x64 --self-contained -o publish -p:Version=${{ env.VERSION }}
 
       - name: Install Velopack CLI
         run: dotnet tool install -g vpk --version ${{ env.VPK_VERSION }}
@@ -36,7 +43,7 @@ jobs:
         run: vpk download github --repoUrl ${{ env.REPO_URL }} --token ${{ secrets.GITHUB_TOKEN }}
 
       - name: Pack installer
-        run: vpk pack --packId Tapescript --packVersion ${{ inputs.version }} --packDir publish --mainExe Tapescript.exe --packTitle "Tapescript" --framework vcredist143-x64
+        run: vpk pack --packId Tapescript --packVersion ${{ env.VERSION }} --packDir publish --mainExe Tapescript.exe --packTitle "Tapescript" --framework vcredist143-x64
 
       - name: Upload to GitHub Releases
-        run: vpk upload github --repoUrl ${{ env.REPO_URL }} --publish --releaseName "Tapescript ${{ inputs.version }}" --tag v${{ inputs.version }} --token ${{ secrets.GITHUB_TOKEN }}
+        run: vpk upload github --repoUrl ${{ env.REPO_URL }} --publish --releaseName "Tapescript ${{ env.VERSION }}" --tag v${{ env.VERSION }} --token ${{ secrets.GITHUB_TOKEN }}
