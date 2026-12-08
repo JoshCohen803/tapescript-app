@@ -12,6 +12,7 @@ public partial class MainWindow : Window
     private string? _filePath;
     private List<Segment> _segments = [];
     private CancellationTokenSource? _cts;
+    private string _generated = ""; // transcript as produced, to detect user edits
     private bool _loading = true;
 
     public MainWindow()
@@ -91,7 +92,14 @@ public partial class MainWindow : Window
     private async void Transcribe_Click(object sender, RoutedEventArgs e)
     {
         if (_filePath is null) return;
+        if (UserHasEdited && !Confirm("Start a new transcription? Your edits to the current transcript will be replaced."))
+            return;
         SaveSettings();
+
+        _segments = [];
+        _generated = "";
+        TranscriptBox.Clear();
+        CopyButton.IsEnabled = SaveTxtButton.IsEnabled = SaveSrtButton.IsEnabled = false;
 
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
@@ -112,16 +120,18 @@ public partial class MainWindow : Window
             using var wav = await Task.Run(() => AudioLoader.LoadForWhisper(file), ct);
 
             Status("Transcribing… 0%", value: 0);
-            var progress = new Progress<int>(p => Status($"Transcribing… {p}%", value: p));
+            var progress = new Progress<int>(p => Status($"Transcribing… {p}% (you can edit as it types)", value: p));
+            var segmentSink = new Progress<Segment>(AppendSegment);
             var started = DateTime.Now;
-            _segments = await Task.Run(() => Transcriber.RunAsync(modelPath, wav, language, vocab, progress, ct), ct);
+            _segments = await Task.Run(() => Transcriber.RunAsync(modelPath, wav, language, vocab, progress, segmentSink, ct), ct);
 
             Status($"Done in {(DateTime.Now - started).TotalSeconds:0} s");
-            ShowTranscript();
+            UpdateOutputButtons();
         }
         catch (OperationCanceledException)
         {
-            Status("Cancelled.");
+            Status("Cancelled. Text so far is kept.");
+            UpdateOutputButtons();
         }
         catch (Exception ex)
         {
@@ -138,13 +148,45 @@ public partial class MainWindow : Window
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => _cts?.Cancel();
 
-    private void ShowTranscript()
+    /// <summary>
+    /// Adds a newly recognized line to the end of the box without moving the
+    /// user's cursor or selection, so they can keep editing while it types.
+    /// </summary>
+    private void AppendSegment(Segment s)
     {
-        TranscriptBox.Text = TranscriptFormatter.PlainText(_segments, TimestampsBox.IsChecked == true);
-        var has = _segments.Count > 0;
-        CopyButton.IsEnabled = SaveTxtButton.IsEnabled = SaveSrtButton.IsEnabled = has;
-        if (!has) Status("No speech found in this clip.");
+        var piece = TranscriptFormatter.Piece(s, TimestampsBox.IsChecked == true, first: _generated.Length == 0);
+        _generated += piece;
+
+        var box = TranscriptBox;
+        bool caretAtEnd = box.CaretIndex >= box.Text.Length && box.SelectionLength == 0;
+        int selStart = box.SelectionStart, selLength = box.SelectionLength;
+
+        box.AppendText(piece);
+
+        if (caretAtEnd && !box.IsKeyboardFocused)
+        {
+            box.ScrollToEnd(); // just watching: follow along
+        }
+        else
+        {
+            box.Select(selStart, selLength); // editing: stay put
+        }
+        CopyButton.IsEnabled = SaveTxtButton.IsEnabled = true;
     }
+
+    private void UpdateOutputButtons()
+    {
+        var has = TranscriptBox.Text.Trim().Length > 0;
+        CopyButton.IsEnabled = SaveTxtButton.IsEnabled = has;
+        SaveSrtButton.IsEnabled = _segments.Count > 0;
+        if (!has)
+            Status("No speech found in this clip.");
+    }
+
+    private bool UserHasEdited => TranscriptBox.Text != _generated && TranscriptBox.Text.Length > 0;
+
+    private bool Confirm(string message) =>
+        MessageBox.Show(this, message, "Tapescript", MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
 
     // ---------- Output ----------
 
@@ -152,7 +194,19 @@ public partial class MainWindow : Window
     {
         if (_loading) return;
         SaveSettings();
-        if (_segments.Count > 0) ShowTranscript();
+        if (_segments.Count == 0 || _cts is not null) return; // mid-run: applies to the next line onward
+
+        if (UserHasEdited && !Confirm("Reformatting will undo your edits to the transcript. Continue?"))
+        {
+            _loading = true;
+            TimestampsBox.IsChecked = !TimestampsBox.IsChecked;
+            _settings.Timestamps = TimestampsBox.IsChecked == true;
+            _settings.Save();
+            _loading = false;
+            return;
+        }
+        _generated = TranscriptFormatter.PlainText(_segments, TimestampsBox.IsChecked == true);
+        TranscriptBox.Text = _generated;
     }
 
     private void Copy_Click(object sender, RoutedEventArgs e)

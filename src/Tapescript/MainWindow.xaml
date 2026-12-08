@@ -114,7 +114,8 @@
             <TextBlock x:Name="VersionText" DockPanel.Dock="Left" Margin="16,0,0,0" VerticalAlignment="Center"
                        FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
             <Button x:Name="SaveSrtButton" DockPanel.Dock="Right" Content="Save .srt" Margin="8,0,0,0" MinWidth="96"
-                    IsEnabled="False" Click="SaveSrt_Click"/>
+                    IsEnabled="False" Click="SaveSrt_Click"
+                    ToolTip="Captions use the original timing and text. Edits in the box go into Copy and Save .txt."/>
             <Button x:Name="SaveTxtButton" DockPanel.Dock="Right" Content="Save .txt" Margin="8,0,0,0" MinWidth="96"
                     IsEnabled="False" Click="SaveTxt_Click"/>
             <Button x:Name="CopyButton" DockPanel.Dock="Right" Content="Copy" MinWidth="96"

@@ -6,14 +6,21 @@ public static class TranscriptFormatter
 {
     public static string PlainText(IEnumerable<Segment> segments, bool timestamps)
     {
-        if (!timestamps)
-            return string.Join(" ", segments.Select(s => s.Text));
-
         var sb = new StringBuilder();
+        bool first = true;
         foreach (var s in segments)
-            sb.AppendLine($"[{s.Start:hh\\:mm\\:ss}] {s.Text}");
+        {
+            sb.Append(Piece(s, timestamps, first));
+            first = false;
+        }
         return sb.ToString();
     }
+
+    /// <summary>The text one segment adds to the transcript (used for live streaming).</summary>
+    public static string Piece(Segment s, bool timestamps, bool first) =>
+        timestamps
+            ? $"[{s.Start:hh\\:mm\\:ss}] {s.Text}{Environment.NewLine}"
+            : (first ? s.Text : " " + s.Text);
 
     public static string Srt(IEnumerable<Segment> segments)
     {
