@@ -10,6 +10,7 @@
     <AssemblyName>Tapescript</AssemblyName>
     <Product>Tapescript</Product>
     <Version>0.1.0</Version>
+    <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <StartupObject>Tapescript.Program</StartupObject>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <!-- WPF Fluent (Windows 11) theme is marked experimental -->
@@ -20,6 +21,11 @@
   <ItemGroup>
     <ApplicationDefinition Remove="App.xaml" />
     <Page Include="App.xaml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\icon.ico" />
+    <Resource Include="Assets\logo.png" />
   </ItemGroup>
 
   <!-- Speaker-detection models, downloaded by CI (see .github/scripts/get-speaker-models.ps1) -->

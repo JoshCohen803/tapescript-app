@@ -50,7 +50,7 @@ jobs:
         run: vpk download github --repoUrl ${{ env.REPO_URL }} --token ${{ secrets.GITHUB_TOKEN }}
 
       - name: Pack installer
-        run: vpk pack --packId Tapescript --packVersion ${{ env.VERSION }} --packDir publish --mainExe Tapescript.exe --packTitle "Tapescript" --framework vcredist143-x64
+        run: vpk pack --packId Tapescript --packVersion ${{ env.VERSION }} --packDir publish --mainExe Tapescript.exe --packTitle "Tapescript" --icon src/Tapescript/Assets/icon.ico --framework vcredist143-x64
 
       - name: Upload to GitHub Releases
         run: vpk upload github --repoUrl ${{ env.REPO_URL }} --publish --releaseName "Tapescript ${{ env.VERSION }}" --tag v${{ env.VERSION }} --token ${{ secrets.GITHUB_TOKEN }}

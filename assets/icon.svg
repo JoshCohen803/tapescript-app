@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4CC2FF"/>
+      <stop offset="1" stop-color="#0F5FB8"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded tile -->
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#bg)"/>
+  <!-- Cassette body -->
+  <rect x="36" y="58" width="184" height="128" rx="18" fill="#FFFFFF"/>
+  <!-- Label: transcript lines -->
+  <rect x="56" y="74" width="96" height="10" rx="5" fill="#0F5FB8"/>
+  <rect x="160" y="74" width="40" height="10" rx="5" fill="#0F5FB8" opacity="0.45"/>
+  <!-- Tape window -->
+  <rect x="56" y="98" width="144" height="56" rx="28" fill="#123A63"/>
+  <!-- Reels -->
+  <circle cx="92" cy="126" r="20" fill="#FFFFFF"/>
+  <circle cx="92" cy="126" r="7" fill="#123A63"/>
+  <circle cx="164" cy="126" r="20" fill="#FFFFFF"/>
+  <circle cx="164" cy="126" r="7" fill="#123A63"/>
+  <!-- Bottom trapezoid -->
+  <path d="M78 186 L88 166 H168 L178 186 Z" fill="#DCEBFA"/>
+  <!-- Speech/transcript lines below -->
+  <rect x="52" y="202" width="152" height="12" rx="6" fill="#FFFFFF" opacity="0.9"/>
+</svg>
