@@ -7,7 +7,7 @@ public record Correction(string From, string To);
 public static class TextCleanup
 {
     private static readonly Regex Fillers = new(
-        @"(?<![\w'-])(?:u+h+m*|u+m+|e+r+m+|e+r+|a+h+|h+m+|m+h*m+)(?![\w'-])[,.]?\s*",
+        @",?\s*(?<![\w'-])(?:u+h+m*|u+m+|e+r+m+|e+r+|a+h+|h+m+|m+h*m+)(?![\w'-])\s*(?<p>[,.!?])?",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex Repeats = new(@"\b(\w+)(?:[,]?\s+\1\b)+", RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -29,10 +29,11 @@ public static class TextCleanup
     /// <summary>Drops um/uh/er/ah/hmm and stutters like "the the".</summary>
     public static string RemoveFillers(string text)
     {
-        var t = Fillers.Replace(text, "");
+        // Keep sentence-ending punctuation that followed a filler ("right, um." -> "right.")
+        var t = Fillers.Replace(text, m => m.Groups["p"].Value is "." or "!" or "?" ? m.Groups["p"].Value + " " : " ");
         t = Repeats.Replace(t, "$1");
         t = SpaceBeforePunct.Replace(Spaces.Replace(t, " "), "$1").Trim();
-        t = t.TrimStart(',', ' ');
+        t = t.TrimStart(',', '.', '!', '?', ' ');
         if (t.Length > 0 && char.IsLower(t[0]) && char.IsUpper(text.TrimStart()[0]))
             t = char.ToUpper(t[0]) + t[1..];
         return t;

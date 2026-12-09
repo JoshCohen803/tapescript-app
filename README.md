@@ -4,12 +4,18 @@ A simple Windows app for transcribing short audio clips (up to 5 minutes). Built
 
 ## Features
 
-- Drag and drop (or browse for) MP3, M4A, MP4, WAV, WMA, AAC, FLAC and MOV files
-- Three accuracy levels: Fast, Balanced (default) and Best
-- "Names & words to watch for" box to help with player names, hosts and show names
-- Copy the transcript, or save it as `.txt` or `.srt` captions, with optional timestamps
-- Windows 11 look that follows the system light/dark setting
-- Updates itself from GitHub Releases
+- Drag and drop (or browse for) MP3, M4A, MP4, WAV, WMA, AAC, FLAC and MOV files, up to 30 minutes each
+- **Batch queue:** drop several clips and they're transcribed one after another
+- **Line-by-line transcript** that streams in live. Every line is editable while it types.
+- **Click a time to play** the original audio from that line, with the current line highlighted
+- **Speaker labels:** Speaker 1/2..., renameable per clip, plus a saved list of regular voices
+- **Search** within a transcript
+- **Corrections list** (e.g. "game cocks" becomes "Gamecocks") and optional removal of ums and uhs
+- **History:** every transcript is saved automatically, edits included, and is searchable
+- **Exports:** text, Word, PDF, SRT and VTT captions, short captions for social video, and "Copy for web" with formatting
+- **Soundbites:** select lines and save just that audio as MP3 or WAV
+- Tray icon, optional close-to-tray, and an always-on-top mini window you can drop clips onto
+- Windows 11 dark Fluent look. Updates itself from GitHub Releases.
 
 ## Installing
 
