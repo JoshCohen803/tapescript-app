@@ -7,7 +7,7 @@ namespace Tapescript.Services;
 
 public static partial class Exporter
 {
-    public static void Word(TranscriptSession s, bool timestamps, string path)
+    public static void Word(TranscriptSession s, IEnumerable<Para> paras, string path)
     {
         using var doc = WordprocessingDocument.Create(path, WordprocessingDocumentType.Document);
         var main = doc.AddMainDocumentPart();
@@ -17,7 +17,7 @@ public static partial class Exporter
         body.Append(WordPara(160, WordRun(Path.GetFileNameWithoutExtension(s.FileName), bold: true, size: 32)));
         body.Append(WordPara(320, WordRun(Subtitle(s), color: "777777", size: 20)));
 
-        foreach (var p in Paragraphs(s, timestamps))
+        foreach (var p in paras)
         {
             var runs = new List<Run>();
             if (p.Time is not null) runs.Add(WordRun($"[{p.Time}] ", color: "777777"));

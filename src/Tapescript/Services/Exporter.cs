@@ -53,14 +53,14 @@ public static partial class Exporter
         return result;
     }
 
-    public static string PlainText(TranscriptSession s, bool timestamps) =>
-        string.Join(Environment.NewLine + Environment.NewLine, Paragraphs(s, timestamps).Select(p =>
+    public static string PlainText(IEnumerable<Para> paras) =>
+        string.Join(Environment.NewLine + Environment.NewLine, paras.Select(p =>
             (p.Time is null ? "" : $"[{p.Time}] ") + (p.Speaker is null ? "" : p.Speaker + ": ") + p.Text));
 
-    public static string Html(TranscriptSession s, bool timestamps)
+    public static string Html(IEnumerable<Para> paras)
     {
         var sb = new StringBuilder();
-        foreach (var p in Paragraphs(s, timestamps))
+        foreach (var p in paras)
         {
             sb.Append("<p>");
             if (p.Time is not null) sb.Append($"<span style=\"color:#777\">[{p.Time}]</span> ");

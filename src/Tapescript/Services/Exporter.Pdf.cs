@@ -6,7 +6,7 @@ namespace Tapescript.Services;
 
 public static partial class Exporter
 {
-    public static void Pdf(TranscriptSession s, bool timestamps, string path)
+    public static void Pdf(TranscriptSession s, IEnumerable<Para> paras, string path)
     {
         var document = new Document();
         var normal = document.Styles[StyleNames.Normal]!;
@@ -29,7 +29,7 @@ public static partial class Exporter
         sub.Format.Font.Color = Colors.Gray;
         sub.Format.SpaceAfter = Unit.FromPoint(16);
 
-        foreach (var p in Paragraphs(s, timestamps))
+        foreach (var p in paras)
         {
             var para = section.AddParagraph();
             para.Format.SpaceAfter = Unit.FromPoint(8);

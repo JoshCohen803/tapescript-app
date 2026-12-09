@@ -9,50 +9,6 @@
         AllowDrop="True" PreviewDrop="Window_Drop" PreviewDragOver="Window_DragOver"
         Closing="Window_Closing">
 
-    <Window.Resources>
-        <!-- One transcript line: [play + time] [speaker] [editable text] -->
-        <DataTemplate x:Key="LineTemplate">
-            <Border CornerRadius="4" Padding="4,2">
-                <Border.Style>
-                    <Style TargetType="Border">
-                        <Setter Property="Background" Value="Transparent"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsMatch}" Value="True">
-                                <Setter Property="Background" Value="#33F5C542"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                <Setter Property="Background" Value="#3360CDFF"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="76"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Button Tag="{Binding}" Click="PlayLine_Click" Padding="6,3" VerticalAlignment="Top"
-                            HorizontalAlignment="Left" Background="Transparent" BorderThickness="0"
-                            ToolTip="Play from here">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="10"
-                                       VerticalAlignment="Center" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
-                            <TextBlock Text="{Binding TimeLabel}" Margin="6,0,0,0" FontSize="12"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
-                        </StackPanel>
-                    </Button>
-                    <ComboBox Grid.Column="1" Width="140" Margin="4,0,8,0" VerticalAlignment="Top"
-                              ItemsSource="{Binding DataContext.Speakers, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                              DisplayMemberPath="Name" SelectedValuePath="Id" SelectedValue="{Binding Speaker}"
-                              Visibility="{Binding DataContext.HasSpeakers, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource BoolToVis}}"/>
-                    <TextBox Grid.Column="2" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"
-                             TextWrapping="Wrap" BorderThickness="0" Background="Transparent" FontSize="14"
-                             Padding="4,3"/>
-                </Grid>
-            </Border>
-        </DataTemplate>
-    </Window.Resources>
 
     <Grid>
         <Grid.ColumnDefinitions>
@@ -154,75 +110,70 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
                     <StackPanel>
                         <TextBlock Text="Transcribe" Style="{StaticResource PageTitle}"/>
-                        <TextBlock Text="Turn clips into text. Edit any line while it types, and click a time to hear it."
-                                   Style="{StaticResource Hint}" FontSize="14"/>
+                        <TextBlock Text="Drop a clip, press Transcribe, and edit the text as it types." Style="{StaticResource Hint}" FontSize="14"/>
                     </StackPanel>
 
-                    <!-- Action row -->
-                    <WrapPanel Grid.Row="1" Margin="0,16,0,16">
-                        <Button Style="{DynamicResource AccentButtonStyle}" Margin="0,0,8,0" Click="Browse_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE8E5;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
-                                <TextBlock Text="Open clips" Margin="8,0,0,0"/>
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="CopyButton" Margin="0,0,8,0" IsEnabled="False" Click="Copy_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE8C8;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
-                                <TextBlock Text="Copy" Margin="8,0,0,0"/>
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="CopyWebButton" Margin="0,0,8,0" IsEnabled="False" Click="CopyWeb_Click"
-                                ToolTip="Copies with bold speaker names, ready to paste into WordPress, email or Docs.">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE774;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
-                                <TextBlock Text="Copy for web" Margin="8,0,0,0"/>
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="ExportButton" Margin="0,0,16,0" IsEnabled="False" Click="Export_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE74E;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
-                                <TextBlock Text="Export" Margin="8,0,6,0"/>
-                                <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="10" VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <Button.ContextMenu>
-                                <ContextMenu>
-                                    <MenuItem Header="Text (.txt)" Tag="txt" Click="ExportItem_Click"/>
-                                    <MenuItem Header="Word document (.docx)" Tag="docx" Click="ExportItem_Click"/>
-                                    <MenuItem Header="PDF (.pdf)" Tag="pdf" Click="ExportItem_Click"/>
-                                    <Separator/>
-                                    <MenuItem Header="Captions (.srt)" Tag="srt" Click="ExportItem_Click"/>
-                                    <MenuItem Header="Captions for web video (.vtt)" Tag="vtt" Click="ExportItem_Click"/>
-                                    <MenuItem Header="Short captions for social video (.srt)" Tag="social" Click="ExportItem_Click"/>
-                                </ContextMenu>
-                            </Button.ContextMenu>
-                        </Button>
-                        <CheckBox x:Name="TimestampsBox" Content="Timestamps in text" VerticalAlignment="Center"
-                                  ToolTip="Adds the time to each line when you copy or export text, Word or PDF."/>
-                    </WrapPanel>
+                    <!-- Toolbar: open + options on the left, output on the right -->
+                    <DockPanel Grid.Row="1" Margin="0,16,0,12">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button x:Name="CopyButton" Margin="8,0,0,0" IsEnabled="False" Click="Copy_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8C8;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Copy" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="ExportButton" Margin="8,0,0,0" IsEnabled="False" Click="Export_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE74E;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Export" Margin="8,0,6,0"/>
+                                    <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="10" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <Button.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Copy for web (keeps bold names)" Tag="web" Click="ExportItem_Click"/>
+                                        <Separator/>
+                                        <MenuItem Header="Text (.txt)" Tag="txt" Click="ExportItem_Click"/>
+                                        <MenuItem Header="Word document (.docx)" Tag="docx" Click="ExportItem_Click"/>
+                                        <MenuItem Header="PDF (.pdf)" Tag="pdf" Click="ExportItem_Click"/>
+                                        <Separator/>
+                                        <MenuItem Header="Captions (.srt)" Tag="srt" Click="ExportItem_Click"/>
+                                        <MenuItem Header="Captions for web video (.vtt)" Tag="vtt" Click="ExportItem_Click"/>
+                                        <MenuItem Header="Short captions for social video (.srt)" Tag="social" Click="ExportItem_Click"/>
+                                    </ContextMenu>
+                                </Button.ContextMenu>
+                            </Button>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Style="{DynamicResource AccentButtonStyle}" Margin="0,0,16,0" Click="Browse_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8E5;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Open clips" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                            <ComboBox x:Name="ModelBox" Width="190" ToolTip="Accuracy: better takes longer"/>
+                            <ComboBox x:Name="SpeakersBox" Width="190" Margin="8,0,0,0" ToolTip="Label who's talking"/>
+                            <ComboBox x:Name="LanguageBox" Width="130" Margin="8,0,0,0" ToolTip="Language"/>
+                        </StackPanel>
+                    </DockPanel>
 
-                    <!-- Queue card -->
-                    <Border Grid.Row="2" Style="{StaticResource Card}" Padding="16,12">
+                    <!-- Clip list: only shown for batches or problems -->
+                    <Border x:Name="QueueCard" Grid.Row="2" Style="{StaticResource Card}" Padding="16,10" Visibility="Collapsed">
                         <StackPanel>
                             <DockPanel>
                                 <Button x:Name="ClearQueueButton" DockPanel.Dock="Right" Content="Clear finished" FontSize="12"
                                         Padding="10,3" Click="ClearQueue_Click" Visibility="Collapsed"/>
                                 <TextBlock Text="Clips" Style="{StaticResource FieldHeader}" VerticalAlignment="Center"/>
                             </DockPanel>
-                            <TextBlock x:Name="QueueEmpty" Style="{StaticResource Hint}" Margin="0,4,0,0"
-                                       Text="No clips yet. Drop files anywhere on this window: MP3, M4A, MP4, WAV, WMA, AAC, FLAC or MOV, up to 30 minutes each."/>
-                            <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto">
+                            <ScrollViewer MaxHeight="120" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl x:Name="QueueList">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <DockPanel Margin="0,4,0,0">
+                                            <DockPanel Margin="0,3,0,0">
                                                 <Button DockPanel.Dock="Right" Tag="{Binding}" Click="RemoveQueueItem_Click"
                                                         Padding="6,2" Background="Transparent" BorderThickness="0" ToolTip="Remove"
                                                         Visibility="{Binding CanRemove, Converter={StaticResource BoolToVis}}">
@@ -244,65 +195,8 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Options card -->
-                    <Border Grid.Row="3" Style="{StaticResource Card}" Padding="16,12">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="16"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="16"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="Accuracy" Style="{StaticResource FieldHeader}"/>
-                                <ComboBox x:Name="ModelBox" HorizontalAlignment="Stretch"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Speakers" Style="{StaticResource FieldHeader}"/>
-                                <ComboBox x:Name="SpeakersBox" HorizontalAlignment="Stretch"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="4">
-                                <TextBlock Text="Language" Style="{StaticResource FieldHeader}"/>
-                                <ComboBox x:Name="LanguageBox" HorizontalAlignment="Stretch"/>
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-
-                    <!-- Speaker names card -->
-                    <Border x:Name="SpeakerCard" Grid.Row="4" Style="{StaticResource Card}" Padding="16,12" Visibility="Collapsed">
-                        <StackPanel>
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Content="Remove labels" FontSize="12" Padding="10,3"
-                                        Click="RemoveSpeakerLabels_Click"
-                                        ToolTip="Takes the speaker labels off this transcript."/>
-                                <TextBlock Text="Speaker names for this clip" Style="{StaticResource FieldHeader}" VerticalAlignment="Center"/>
-                            </DockPanel>
-                            <ItemsControl x:Name="SpeakerNames">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Margin="0,0,12,4">
-                                            <TextBlock Style="{StaticResource FieldHeader}">
-                                                <Run Text="Speaker"/> <Run Text="{Binding Id, Mode=OneWay}"/>
-                                            </TextBlock>
-                                            <ComboBox Width="170" IsEditable="True"
-                                                      Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
-                                                      ItemsSource="{Binding RegularNames, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                      LostFocus="SpeakerName_LostFocus"/>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
-                                       Text="Pick a regular or type a name. You can also change who said a line with the menu next to it."/>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Transcript card -->
-                    <Border Grid.Row="5" Style="{StaticResource Card}" Margin="0" Padding="12,10">
+                    <!-- The transcript: one big box -->
+                    <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0" Padding="0">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
@@ -310,52 +204,108 @@
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
-                            <!-- Header: title + search -->
-                            <DockPanel Margin="4,0,0,8">
-                                <Button x:Name="ApplyCorrectionsButton" DockPanel.Dock="Right" FontSize="12" Padding="10,4" Margin="8,0,0,0"
-                                        Content="Apply corrections" IsEnabled="False" Click="ApplyCorrections_Click"
-                                        ToolTip="Runs your saved corrections (and filler cleanup, if on) over every line."/>
-                                <TextBlock x:Name="SearchCount" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"
-                                           FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
-                                <TextBox x:Name="SearchBox" DockPanel.Dock="Right" Width="220" VerticalAlignment="Center"
-                                         TextChanged="Search_TextChanged" KeyDown="Search_KeyDown"
-                                         ToolTip="Search this transcript. Press Enter for the next match."/>
+                            <!-- Header -->
+                            <DockPanel Margin="20,14,14,10">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBox x:Name="SearchBox" Width="200" TextChanged="Search_TextChanged" KeyDown="Search_KeyDown"
+                                             ToolTip="Search. Press Enter for the next match."/>
+                                    <TextBlock x:Name="SearchCount" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="12"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                    <Button x:Name="SpeakersButton" Margin="8,0,0,0" Click="SpeakersButton_Click" Visibility="Collapsed">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE716;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="SpeakersButtonText" Text="Speakers" Margin="8,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <CheckBox x:Name="TimestampsBox" Content="Show times" Margin="12,0,0,0" VerticalAlignment="Center"
+                                              Checked="ShowTimes_Changed" Unchecked="ShowTimes_Changed"
+                                              ToolTip="Shows clickable times in the text, and includes them when you copy or export."/>
+                                    <Button x:Name="MoreButton" Margin="8,0,0,0" Padding="8,4" Click="More_Click" ToolTip="More">
+                                        <TextBlock Text="&#xE712;" FontFamily="{StaticResource IconFont}"/>
+                                        <Button.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem x:Name="ApplyCorrectionsItem" Header="Apply corrections to this transcript" Click="ApplyCorrections_Click"/>
+                                                <MenuItem x:Name="RemoveLabelsItem" Header="Remove speaker labels" Click="RemoveSpeakerLabels_Click"/>
+                                            </ContextMenu>
+                                        </Button.ContextMenu>
+                                    </Button>
+                                </StackPanel>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock x:Name="TranscriptTitle" Text="Transcript" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="TranscriptTitle" Text="Transcript" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock x:Name="TranscriptDetails" Style="{StaticResource Hint}"/>
                                 </StackPanel>
                             </DockPanel>
 
-                            <ListBox x:Name="LinesList" Grid.Row="1" ItemsSource="{Binding Lines}"
-                                     ItemTemplate="{StaticResource LineTemplate}" SelectionMode="Extended"
-                                     Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch"
-                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                     VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.IsVirtualizing="True"
-                                     PreviewMouseLeftButtonDown="Lines_PreviewMouseLeftButtonDown"
-                                     SelectionChanged="Lines_SelectionChanged"/>
-                            <TextBlock x:Name="TranscriptEmpty" Grid.Row="1" Margin="8,6" IsHitTestVisible="False" FontSize="14"
-                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                       Text="The transcript will appear here line by line as it's typed."/>
+                            <!-- Speaker names popup -->
+                            <Popup x:Name="SpeakersPopup" PlacementTarget="{Binding ElementName=SpeakersButton}" Placement="Bottom"
+                                   StaysOpen="False" AllowsTransparency="True">
+                                <Border Style="{StaticResource Card}" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+                                        Width="300" Margin="0,4,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="Speaker names for this clip" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                        <ItemsControl x:Name="SpeakerNames">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <DockPanel Margin="0,0,0,6">
+                                                        <TextBlock DockPanel.Dock="Left" Width="80" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                                                            <Run Text="Speaker"/> <Run Text="{Binding Id, Mode=OneWay}"/>
+                                                        </TextBlock>
+                                                        <ComboBox IsEditable="True"
+                                                                  Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                                                                  ItemsSource="{Binding RegularNames, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                  LostFocus="SpeakerName_LostFocus"/>
+                                                    </DockPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
+                                                   Text="Tip: click a name in the text to change who said that part."/>
+                                    </StackPanel>
+                                </Border>
+                            </Popup>
+
+                            <Border Grid.Row="1" Height="1" Background="{DynamicResource DividerStrokeColorDefaultBrush}" VerticalAlignment="Top"/>
+
+                            <RichTextBox x:Name="Transcript" Grid.Row="1" BorderThickness="0" Background="Transparent"
+                                         Padding="16,14" FontSize="15" VerticalScrollBarVisibility="Auto"
+                                         IsDocumentEnabled="True" AcceptsTab="False"
+                                         TextChanged="Transcript_TextChanged" SelectionChanged="Transcript_SelectionChanged"
+                                         PreviewMouseLeftButtonUp="Transcript_PreviewMouseLeftButtonUp">
+                                <FlowDocument LineHeight="24" PagePadding="0"/>
+                            </RichTextBox>
+
+                            <!-- Empty state -->
+                            <StackPanel x:Name="TranscriptEmpty" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="40" HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
+                                <TextBlock x:Name="EmptyTitle" Text="Drop clips anywhere on this window" FontSize="16" Margin="0,12,0,4"
+                                           HorizontalAlignment="Center"/>
+                                <TextBlock x:Name="EmptyHint" Style="{StaticResource Hint}" HorizontalAlignment="Center" TextAlignment="Center"
+                                           Text="MP3, M4A, MP4, WAV, WMA, AAC, FLAC or MOV, up to 30 minutes each. The text will type out here."/>
+                            </StackPanel>
 
                             <!-- Player bar -->
-                            <DockPanel x:Name="PlayerBar" Grid.Row="2" Margin="4,8,0,0" IsEnabled="False">
-                                <Button x:Name="PlayPauseButton" DockPanel.Dock="Left" Padding="8,4" Click="PlayPause_Click" ToolTip="Play / pause">
-                                    <TextBlock x:Name="PlayPauseIcon" Text="&#xE768;" FontFamily="{StaticResource IconFont}"/>
-                                </Button>
-                                <Button DockPanel.Dock="Left" Padding="8,4" Margin="4,0,0,0" Click="StopPlayback_Click" ToolTip="Stop">
-                                    <TextBlock Text="&#xE71A;" FontFamily="{StaticResource IconFont}"/>
-                                </Button>
-                                <TextBlock x:Name="PlayerTime" DockPanel.Dock="Left" Margin="12,0,0,0" VerticalAlignment="Center"
-                                           FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="0:00"/>
-                                <Button x:Name="ClipButton" DockPanel.Dock="Right" IsEnabled="False" Click="ExportClip_Click">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="&#xE8C6;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
-                                        <TextBlock x:Name="ClipLabel" Text="Save audio of selected lines" Margin="8,0,0,0"/>
-                                    </StackPanel>
-                                </Button>
-                                <TextBlock x:Name="PlayerHint" Margin="16,0" VerticalAlignment="Center" Style="{StaticResource Hint}"
-                                           Text="Click a line, then Shift-click another to pick a soundbite."/>
-                            </DockPanel>
+                            <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+                                <DockPanel x:Name="PlayerBar" Margin="14,8" IsEnabled="False">
+                                    <Button DockPanel.Dock="Left" Padding="8,4" Click="PlayPause_Click" ToolTip="Play / pause (from the cursor)">
+                                        <TextBlock x:Name="PlayPauseIcon" Text="&#xE768;" FontFamily="{StaticResource IconFont}"/>
+                                    </Button>
+                                    <Button DockPanel.Dock="Left" Padding="8,4" Margin="4,0,0,0" Click="StopPlayback_Click" ToolTip="Stop">
+                                        <TextBlock Text="&#xE71A;" FontFamily="{StaticResource IconFont}"/>
+                                    </Button>
+                                    <TextBlock x:Name="PlayerTime" DockPanel.Dock="Left" Margin="12,0,0,0" VerticalAlignment="Center"
+                                               FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="0:00"/>
+                                    <Button x:Name="ClipButton" DockPanel.Dock="Right" IsEnabled="False" Click="ExportClip_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE8C6;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Save audio of selection" Margin="8,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <TextBlock x:Name="PlayerHint" Margin="16,0" VerticalAlignment="Center" Style="{StaticResource Hint}"
+                                               Text="Ctrl+click any words to hear them. Select text to save it as a soundbite."/>
+                                </DockPanel>
+                            </Border>
                         </Grid>
                     </Border>
                 </Grid>
