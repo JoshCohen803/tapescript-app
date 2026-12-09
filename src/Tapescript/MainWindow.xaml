@@ -272,7 +272,12 @@
                     <!-- Speaker names card -->
                     <Border x:Name="SpeakerCard" Grid.Row="4" Style="{StaticResource Card}" Padding="16,12" Visibility="Collapsed">
                         <StackPanel>
-                            <TextBlock Text="Speaker names for this clip" Style="{StaticResource FieldHeader}"/>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="Remove labels" FontSize="12" Padding="10,3"
+                                        Click="RemoveSpeakerLabels_Click"
+                                        ToolTip="Takes the speaker labels off this transcript."/>
+                                <TextBlock Text="Speaker names for this clip" Style="{StaticResource FieldHeader}" VerticalAlignment="Center"/>
+                            </DockPanel>
                             <ItemsControl x:Name="SpeakerNames">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>

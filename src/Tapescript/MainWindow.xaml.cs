@@ -444,6 +444,14 @@ public partial class MainWindow : Window
         if (SaveBar.Visibility != Visibility.Visible) LoadSettingsPage();
     }
 
+    private void RemoveSpeakerLabels_Click(object sender, RoutedEventArgs e)
+    {
+        if (_session is null || Busy && ReferenceEquals(_session, _active)) return;
+        foreach (var line in _session.Lines) line.Speaker = 0;
+        _session.Speakers.Clear();
+        StatusHelp.Text = "Speaker labels removed.";
+    }
+
     private void ApplyCorrections_Click(object sender, RoutedEventArgs e)
     {
         if (_session is null) return;

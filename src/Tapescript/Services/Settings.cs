@@ -8,7 +8,9 @@ public class Settings
     public ModelChoice Model { get; set; } = ModelChoice.Balanced;
     public string Language { get; set; } = "en";
     /// <summary>-1 = off, 0 = detect automatically, 2+ = exact count.</summary>
-    public int Speakers { get; set; } = 0;
+    public int Speakers { get; set; } = -1;
+    /// <summary>Settings format version, for one-time migrations.</summary>
+    public int Version { get; set; } = 2;
     public string Vocabulary { get; set; } = "";
     public bool Timestamps { get; set; }
     public bool RemoveFillers { get; set; }
@@ -22,7 +24,17 @@ public class Settings
         try
         {
             if (File.Exists(AppPaths.SettingsFile))
-                return JsonSerializer.Deserialize<Settings>(File.ReadAllText(AppPaths.SettingsFile)) ?? new();
+            {
+                var json = File.ReadAllText(AppPaths.SettingsFile);
+                var s = JsonSerializer.Deserialize<Settings>(json) ?? new();
+                if (!json.Contains("\"Version\""))
+                {
+                    s.Speakers = -1; // 0.3.0 and earlier defaulted to auto-detect; now off unless chosen
+                    s.Version = 2;
+                    s.Save();
+                }
+                return s;
+            }
         }
         catch { /* fall back to defaults */ }
         return new();

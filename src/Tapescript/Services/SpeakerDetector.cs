@@ -30,7 +30,7 @@ public static class SpeakerDetector
         if (speakerCount > 0)
             config.Clustering.NumClusters = speakerCount;
         else
-            config.Clustering.Threshold = 0.5f; // lower = more speakers
+            config.Clustering.Threshold = 0.8f; // higher = fewer, more distinct speakers
 
         using var diarizer = new OfflineSpeakerDiarization(config);
 
@@ -43,16 +43,46 @@ public static class SpeakerDetector
         GC.KeepAlive(callback);
         ct.ThrowIfCancellationRequested();
 
-        // Number speakers in order of first appearance: Speaker 1 talks first.
-        var ids = new Dictionary<int, int>();
-        var turns = new List<SpeakerTurn>();
-        foreach (var s in segments.OrderBy(s => s.Start))
+        var raw = segments.Select(s => new SpeakerTurn(s.Start, s.End, s.Speaker)).OrderBy(t => t.Start).ToList();
+        if (speakerCount <= 0) raw = MergeMinorSpeakers(raw);
+        return Renumber(raw);
+    }
+
+    /// <summary>
+    /// Auto-detect tends to invent extra "speakers" from short noises or a change in tone.
+    /// Keep only voices with a real share of the talking (at most 6) and give the rest's
+    /// turns to whichever main voice is nearest in time.
+    /// </summary>
+    private static List<SpeakerTurn> MergeMinorSpeakers(List<SpeakerTurn> turns)
+    {
+        if (turns.Count == 0) return turns;
+        var talk = turns.GroupBy(t => t.Speaker).ToDictionary(g => g.Key, g => g.Sum(t => t.End - t.Start));
+        double total = talk.Values.Sum();
+
+        var main = talk.Where(kv => kv.Value >= Math.Max(15, total * 0.08))
+                       .OrderByDescending(kv => kv.Value).Take(6).Select(kv => kv.Key).ToHashSet();
+        if (main.Count == 0) main.Add(talk.OrderByDescending(kv => kv.Value).First().Key);
+
+        var mainTurns = turns.Where(t => main.Contains(t.Speaker)).ToList();
+        return turns.Select(t =>
         {
-            if (!ids.TryGetValue(s.Speaker, out var id))
-                ids[s.Speaker] = id = ids.Count + 1;
-            turns.Add(new SpeakerTurn(s.Start, s.End, id));
-        }
-        return turns;
+            if (main.Contains(t.Speaker)) return t;
+            double mid = (t.Start + t.End) / 2;
+            var nearest = mainTurns.OrderBy(m => mid < m.Start ? m.Start - mid : mid > m.End ? mid - m.End : 0).First();
+            return t with { Speaker = nearest.Speaker };
+        }).ToList();
+    }
+
+    /// <summary>Number speakers in order of first appearance: Speaker 1 talks first.</summary>
+    private static List<SpeakerTurn> Renumber(List<SpeakerTurn> turns)
+    {
+        var ids = new Dictionary<int, int>();
+        return turns.Select(t =>
+        {
+            if (!ids.TryGetValue(t.Speaker, out var id))
+                ids[t.Speaker] = id = ids.Count + 1;
+            return t with { Speaker = id };
+        }).ToList();
     }
 
     /// <summary>Which speaker talks most during this span (0 if unknown).</summary>
