@@ -6,6 +6,7 @@ public static class AppPaths
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TapescriptData");
 
     public static string Models => Ensure(Path.Combine(Root, "models"));
+    public static string History => Ensure(Path.Combine(Root, "history"));
     public static string SettingsFile => Path.Combine(Ensure(Root), "settings.json");
 
     private static string Ensure(string dir)

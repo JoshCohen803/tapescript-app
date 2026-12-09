@@ -4,6 +4,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Tapescript</RootNamespace>
@@ -16,6 +17,12 @@
     <!-- WPF Fluent (Windows 11) theme is marked experimental -->
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
   </PropertyGroup>
+
+  <!-- WinForms is only used for the tray icon; keep its namespaces out of the way -->
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
 
   <!-- Custom Main (Program.cs) so Velopack can run first -->
   <ItemGroup>
@@ -34,7 +41,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
     <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="PDFsharp-MigraDoc-WPF" Version="6.5.0" />
     <PackageReference Include="org.k2fsa.sherpa.onnx" Version="2.0.3" />
     <PackageReference Include="Velopack" Version="1.2.161" />
     <PackageReference Include="Whisper.net" Version="1.9.1" />

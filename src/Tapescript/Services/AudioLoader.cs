@@ -15,7 +15,7 @@ public sealed record AudioData(MemoryStream Wav, float[] Samples) : IDisposable
 /// </summary>
 public static class AudioLoader
 {
-    public static readonly TimeSpan MaxLength = TimeSpan.FromMinutes(5);
+    public static readonly TimeSpan MaxLength = TimeSpan.FromMinutes(30);
 
     public static readonly string[] Extensions =
         [".mp3", ".m4a", ".mp4", ".wav", ".wma", ".aac", ".flac", ".mov", ".m4v"];

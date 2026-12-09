@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Tapescript.Services;
 
-/// <summary>Saved defaults (Settings page). Each session starts from these.</summary>
+/// <summary>Saved defaults (Settings page). Each clip starts from these.</summary>
 public class Settings
 {
     public ModelChoice Model { get; set; } = ModelChoice.Balanced;
@@ -11,8 +11,11 @@ public class Settings
     public int Speakers { get; set; } = 0;
     public string Vocabulary { get; set; } = "";
     public bool Timestamps { get; set; }
-
-    public Settings Clone() => (Settings)MemberwiseClone();
+    public bool RemoveFillers { get; set; }
+    public bool CloseToTray { get; set; }
+    public List<Correction> Corrections { get; set; } = [];
+    /// <summary>Names offered when labelling speakers (regular hosts etc.).</summary>
+    public List<string> RegularNames { get; set; } = [];
 
     public static Settings Load()
     {

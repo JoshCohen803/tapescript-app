@@ -3,10 +3,56 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Tapescript"
         Icon="Assets/icon.ico"
-        Width="1080" Height="760" MinWidth="860" MinHeight="580"
+        Width="1180" Height="820" MinWidth="900" MinHeight="600"
         WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI Variable Text, Segoe UI"
-        AllowDrop="True" PreviewDrop="Window_Drop" PreviewDragOver="Window_DragOver">
+        AllowDrop="True" PreviewDrop="Window_Drop" PreviewDragOver="Window_DragOver"
+        Closing="Window_Closing">
+
+    <Window.Resources>
+        <!-- One transcript line: [play + time] [speaker] [editable text] -->
+        <DataTemplate x:Key="LineTemplate">
+            <Border CornerRadius="4" Padding="4,2">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsMatch}" Value="True">
+                                <Setter Property="Background" Value="#33F5C542"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                <Setter Property="Background" Value="#3360CDFF"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="76"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Tag="{Binding}" Click="PlayLine_Click" Padding="6,3" VerticalAlignment="Top"
+                            HorizontalAlignment="Left" Background="Transparent" BorderThickness="0"
+                            ToolTip="Play from here">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="10"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+                            <TextBlock Text="{Binding TimeLabel}" Margin="6,0,0,0" FontSize="12"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                        </StackPanel>
+                    </Button>
+                    <ComboBox Grid.Column="1" Width="140" Margin="4,0,8,0" VerticalAlignment="Top"
+                              ItemsSource="{Binding DataContext.Speakers, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                              DisplayMemberPath="Name" SelectedValuePath="Id" SelectedValue="{Binding Speaker}"
+                              Visibility="{Binding DataContext.HasSpeakers, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource BoolToVis}}"/>
+                    <TextBox Grid.Column="2" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"
+                             TextWrapping="Wrap" BorderThickness="0" Background="Transparent" FontSize="14"
+                             Padding="4,3"/>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
 
     <Grid>
         <Grid.ColumnDefinitions>
@@ -24,7 +70,6 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <!-- App icon + name -->
             <StackPanel Orientation="Horizontal" Margin="4,0,0,16">
                 <Image Source="Assets/logo.png" Width="32" Height="32" RenderOptions.BitmapScalingMode="HighQuality"/>
                 <TextBlock Text="Tapescript" FontSize="18" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"/>
@@ -40,7 +85,7 @@
                     </StackPanel>
                     <TextBlock x:Name="StatusBig" Text="—" FontSize="32" FontWeight="SemiBold" Margin="0,6,0,0"/>
                     <ProgressBar x:Name="Progress" Height="3" Margin="0,4,0,6" Maximum="100" Visibility="Hidden"/>
-                    <TextBlock x:Name="StatusHelp" Style="{StaticResource Hint}" Text="Open a clip up to 5 minutes long."/>
+                    <TextBlock x:Name="StatusHelp" Style="{StaticResource Hint}" Text="Open clips up to 30 minutes long."/>
                 </StackPanel>
             </Border>
 
@@ -50,7 +95,7 @@
                         Style="{DynamicResource AccentButtonStyle}" Click="Transcribe_Click">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
-                        <TextBlock Text="Transcribe" Margin="8,0,0,0"/>
+                        <TextBlock x:Name="TranscribeLabel" Text="Transcribe" Margin="8,0,0,0"/>
                     </StackPanel>
                 </Button>
                 <Button x:Name="CancelButton" HorizontalAlignment="Stretch" Height="40" Visibility="Collapsed" Click="Cancel_Click">
@@ -70,6 +115,12 @@
                         <TextBlock Text="Transcribe" Margin="12,0,0,0"/>
                     </StackPanel>
                 </ListBoxItem>
+                <ListBoxItem Tag="History">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE81C;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                        <TextBlock Text="History" Margin="12,0,0,0"/>
+                    </StackPanel>
+                </ListBoxItem>
                 <ListBoxItem Tag="Settings">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
@@ -78,10 +129,14 @@
                 </ListBoxItem>
             </ListBox>
 
-            <!-- Version + update -->
+            <!-- Version + mini + update -->
             <DockPanel Grid.Row="4" Margin="4,0,0,0">
                 <Button x:Name="UpdateButton" DockPanel.Dock="Right" FontSize="12" Padding="10,4"
                         Content="Check for updates" Click="UpdateButton_Click"/>
+                <Button DockPanel.Dock="Right" Padding="6,4" Margin="0,0,6,0" ToolTip="Mini window"
+                        Click="Mini_Click" Background="Transparent" BorderThickness="0">
+                    <TextBlock Text="&#xE73F;" FontFamily="{StaticResource IconFont}" FontSize="12"/>
+                </Button>
                 <TextBlock x:Name="VersionText" VerticalAlignment="Center" FontSize="12"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
             </DockPanel>
@@ -106,7 +161,8 @@
 
                     <StackPanel>
                         <TextBlock Text="Transcribe" Style="{StaticResource PageTitle}"/>
-                        <TextBlock Text="Turn a clip into text. You can edit while it types." Style="{StaticResource Hint}" FontSize="14"/>
+                        <TextBlock Text="Turn clips into text. Edit any line while it types, and click a time to hear it."
+                                   Style="{StaticResource Hint}" FontSize="14"/>
                     </StackPanel>
 
                     <!-- Action row -->
@@ -114,7 +170,7 @@
                         <Button Style="{DynamicResource AccentButtonStyle}" Margin="0,0,8,0" Click="Browse_Click">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE8E5;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
-                                <TextBlock Text="Open clip" Margin="8,0,0,0"/>
+                                <TextBlock Text="Open clips" Margin="8,0,0,0"/>
                             </StackPanel>
                         </Button>
                         <Button x:Name="CopyButton" Margin="0,0,8,0" IsEnabled="False" Click="Copy_Click">
@@ -123,40 +179,73 @@
                                 <TextBlock Text="Copy" Margin="8,0,0,0"/>
                             </StackPanel>
                         </Button>
-                        <Button x:Name="SaveTxtButton" Margin="0,0,8,0" IsEnabled="False" Click="SaveTxt_Click">
+                        <Button x:Name="CopyWebButton" Margin="0,0,8,0" IsEnabled="False" Click="CopyWeb_Click"
+                                ToolTip="Copies with bold speaker names, ready to paste into WordPress, email or Docs.">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE774;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                <TextBlock Text="Copy for web" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="ExportButton" Margin="0,0,16,0" IsEnabled="False" Click="Export_Click">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE74E;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
-                                <TextBlock Text="Save .txt" Margin="8,0,0,0"/>
+                                <TextBlock Text="Export" Margin="8,0,6,0"/>
+                                <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="10" VerticalAlignment="Center"/>
                             </StackPanel>
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Text (.txt)" Tag="txt" Click="ExportItem_Click"/>
+                                    <MenuItem Header="Word document (.docx)" Tag="docx" Click="ExportItem_Click"/>
+                                    <MenuItem Header="PDF (.pdf)" Tag="pdf" Click="ExportItem_Click"/>
+                                    <Separator/>
+                                    <MenuItem Header="Captions (.srt)" Tag="srt" Click="ExportItem_Click"/>
+                                    <MenuItem Header="Captions for web video (.vtt)" Tag="vtt" Click="ExportItem_Click"/>
+                                    <MenuItem Header="Short captions for social video (.srt)" Tag="social" Click="ExportItem_Click"/>
+                                </ContextMenu>
+                            </Button.ContextMenu>
                         </Button>
-                        <Button x:Name="SaveSrtButton" Margin="0,0,16,0" IsEnabled="False" Click="SaveSrt_Click"
-                                ToolTip="Captions use the original timing and text, with current speaker names.">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE7F0;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
-                                <TextBlock Text="Save captions (.srt)" Margin="8,0,0,0"/>
-                            </StackPanel>
-                        </Button>
-                        <CheckBox x:Name="TimestampsBox" Content="Timestamps" VerticalAlignment="Center"
-                                  Checked="Timestamps_Changed" Unchecked="Timestamps_Changed"/>
+                        <CheckBox x:Name="TimestampsBox" Content="Timestamps in text" VerticalAlignment="Center"
+                                  ToolTip="Adds the time to each line when you copy or export text, Word or PDF."/>
                     </WrapPanel>
 
-                    <!-- Clip card -->
-                    <Border Grid.Row="2" Style="{StaticResource Card}">
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Left" Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="24"
-                                       VerticalAlignment="Center" Margin="0,0,16,0"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
-                            <StackPanel>
-                                <TextBlock x:Name="FileNameText" Text="No clip yet" FontSize="15" FontWeight="SemiBold"
-                                           TextTrimming="CharacterEllipsis"/>
-                                <TextBlock x:Name="FileInfoText" Style="{StaticResource Hint}"
-                                           Text="Drop a file anywhere on this window. MP3, M4A, MP4, WAV, WMA, AAC, FLAC or MOV, up to 5 minutes."/>
-                            </StackPanel>
-                        </DockPanel>
+                    <!-- Queue card -->
+                    <Border Grid.Row="2" Style="{StaticResource Card}" Padding="16,12">
+                        <StackPanel>
+                            <DockPanel>
+                                <Button x:Name="ClearQueueButton" DockPanel.Dock="Right" Content="Clear finished" FontSize="12"
+                                        Padding="10,3" Click="ClearQueue_Click" Visibility="Collapsed"/>
+                                <TextBlock Text="Clips" Style="{StaticResource FieldHeader}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <TextBlock x:Name="QueueEmpty" Style="{StaticResource Hint}" Margin="0,4,0,0"
+                                       Text="No clips yet. Drop files anywhere on this window: MP3, M4A, MP4, WAV, WMA, AAC, FLAC or MOV, up to 30 minutes each."/>
+                            <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl x:Name="QueueList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,4,0,0">
+                                                <Button DockPanel.Dock="Right" Tag="{Binding}" Click="RemoveQueueItem_Click"
+                                                        Padding="6,2" Background="Transparent" BorderThickness="0" ToolTip="Remove"
+                                                        Visibility="{Binding CanRemove, Converter={StaticResource BoolToVis}}">
+                                                    <TextBlock Text="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="10"/>
+                                                </Button>
+                                                <Button DockPanel.Dock="Right" Tag="{Binding}" Click="OpenQueueItem_Click" Content="Open"
+                                                        FontSize="12" Padding="10,2" Margin="0,0,6,0"
+                                                        Visibility="{Binding IsDone, Converter={StaticResource BoolToVis}}"/>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" Margin="12,0" VerticalAlignment="Center"
+                                                           FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding LengthLabel}" VerticalAlignment="Center"
+                                                           FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                                <TextBlock Text="{Binding FileName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </StackPanel>
                     </Border>
 
-                    <!-- Session options card -->
-                    <Border Grid.Row="3" Style="{StaticResource Card}">
+                    <!-- Options card -->
+                    <Border Grid.Row="3" Style="{StaticResource Card}" Padding="16,12">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -180,28 +269,137 @@
                         </Grid>
                     </Border>
 
-                    <!-- Speaker names card (shown when 2+ speakers found) -->
-                    <Border x:Name="SpeakerCard" Grid.Row="4" Style="{StaticResource Card}" Visibility="Collapsed">
+                    <!-- Speaker names card -->
+                    <Border x:Name="SpeakerCard" Grid.Row="4" Style="{StaticResource Card}" Padding="16,12" Visibility="Collapsed">
                         <StackPanel>
                             <TextBlock Text="Speaker names for this clip" Style="{StaticResource FieldHeader}"/>
-                            <WrapPanel x:Name="SpeakerNamesPanel"/>
-                            <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
-                                       Text="Type a name and press Enter. It replaces the label everywhere in the transcript."/>
+                            <ItemsControl x:Name="SpeakerNames">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,0,12,4">
+                                            <TextBlock Style="{StaticResource FieldHeader}">
+                                                <Run Text="Speaker"/> <Run Text="{Binding Id, Mode=OneWay}"/>
+                                            </TextBlock>
+                                            <ComboBox Width="170" IsEditable="True"
+                                                      Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                                                      ItemsSource="{Binding RegularNames, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                      LostFocus="SpeakerName_LostFocus"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
+                                       Text="Pick a regular or type a name. You can also change who said a line with the menu next to it."/>
                         </StackPanel>
                     </Border>
 
                     <!-- Transcript card -->
-                    <Border Grid.Row="5" Style="{StaticResource Card}" Margin="0" Padding="4">
+                    <Border Grid.Row="5" Style="{StaticResource Card}" Margin="0" Padding="12,10">
                         <Grid>
-                            <TextBox x:Name="TranscriptBox" AcceptsReturn="True" TextWrapping="Wrap"
-                                     VerticalScrollBarVisibility="Auto" FontSize="14" Padding="12"
-                                     VerticalContentAlignment="Top" BorderThickness="0" Background="Transparent"
-                                     TextChanged="TranscriptBox_TextChanged"/>
-                            <TextBlock x:Name="TranscriptEmpty" Margin="18,14" IsHitTestVisible="False" FontSize="14"
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Header: title + search -->
+                            <DockPanel Margin="4,0,0,8">
+                                <Button x:Name="ApplyCorrectionsButton" DockPanel.Dock="Right" FontSize="12" Padding="10,4" Margin="8,0,0,0"
+                                        Content="Apply corrections" IsEnabled="False" Click="ApplyCorrections_Click"
+                                        ToolTip="Runs your saved corrections (and filler cleanup, if on) over every line."/>
+                                <TextBlock x:Name="SearchCount" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"
+                                           FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                <TextBox x:Name="SearchBox" DockPanel.Dock="Right" Width="220" VerticalAlignment="Center"
+                                         TextChanged="Search_TextChanged" KeyDown="Search_KeyDown"
+                                         ToolTip="Search this transcript. Press Enter for the next match."/>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="TranscriptTitle" Text="Transcript" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="TranscriptDetails" Style="{StaticResource Hint}"/>
+                                </StackPanel>
+                            </DockPanel>
+
+                            <ListBox x:Name="LinesList" Grid.Row="1" ItemsSource="{Binding Lines}"
+                                     ItemTemplate="{StaticResource LineTemplate}" SelectionMode="Extended"
+                                     Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.IsVirtualizing="True"
+                                     PreviewMouseLeftButtonDown="Lines_PreviewMouseLeftButtonDown"
+                                     SelectionChanged="Lines_SelectionChanged"/>
+                            <TextBlock x:Name="TranscriptEmpty" Grid.Row="1" Margin="8,6" IsHitTestVisible="False" FontSize="14"
                                        Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                       Text="The transcript will appear here as it's typed."/>
+                                       Text="The transcript will appear here line by line as it's typed."/>
+
+                            <!-- Player bar -->
+                            <DockPanel x:Name="PlayerBar" Grid.Row="2" Margin="4,8,0,0" IsEnabled="False">
+                                <Button x:Name="PlayPauseButton" DockPanel.Dock="Left" Padding="8,4" Click="PlayPause_Click" ToolTip="Play / pause">
+                                    <TextBlock x:Name="PlayPauseIcon" Text="&#xE768;" FontFamily="{StaticResource IconFont}"/>
+                                </Button>
+                                <Button DockPanel.Dock="Left" Padding="8,4" Margin="4,0,0,0" Click="StopPlayback_Click" ToolTip="Stop">
+                                    <TextBlock Text="&#xE71A;" FontFamily="{StaticResource IconFont}"/>
+                                </Button>
+                                <TextBlock x:Name="PlayerTime" DockPanel.Dock="Left" Margin="12,0,0,0" VerticalAlignment="Center"
+                                           FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="0:00"/>
+                                <Button x:Name="ClipButton" DockPanel.Dock="Right" IsEnabled="False" Click="ExportClip_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE8C6;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="ClipLabel" Text="Save audio of selected lines" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                                <TextBlock x:Name="PlayerHint" Margin="16,0" VerticalAlignment="Center" Style="{StaticResource Hint}"
+                                           Text="Click a line, then Shift-click another to pick a soundbite."/>
+                            </DockPanel>
                         </Grid>
                     </Border>
+                </Grid>
+
+                <!-- History page -->
+                <Grid x:Name="HistoryPage" Margin="32,24,32,24" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="History" Style="{StaticResource PageTitle}"/>
+                        <TextBlock Text="Every transcript is saved here automatically, edits included." Style="{StaticResource Hint}" FontSize="14"/>
+                    </StackPanel>
+                    <DockPanel Grid.Row="1" Margin="0,16,0,16">
+                        <TextBox x:Name="HistorySearch" Width="320" HorizontalAlignment="Left" TextChanged="HistorySearch_TextChanged"
+                                 ToolTip="Search by file name, speaker or words in the transcript"/>
+                        <TextBlock x:Name="HistoryCount" Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Hint}"/>
+                    </DockPanel>
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock x:Name="HistoryEmpty" Style="{StaticResource Hint}" FontSize="14"
+                                       Text="Nothing here yet. Finished transcripts will show up in this list."/>
+                            <ItemsControl x:Name="HistoryList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource Card}">
+                                            <DockPanel>
+                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button Content="Open" Tag="{Binding}" Click="HistoryOpen_Click" Margin="8,0,0,0"
+                                                            Style="{DynamicResource AccentButtonStyle}"/>
+                                                    <Button Tag="{Binding}" Click="HistoryDelete_Click" Margin="8,0,0,0" ToolTip="Delete">
+                                                        <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}"/>
+                                                    </Button>
+                                                </StackPanel>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Details}" Style="{StaticResource Hint}"/>
+                                                    <TextBlock Text="{Binding Preview}" Margin="0,6,0,0" TextWrapping="Wrap" MaxHeight="40"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
                 </Grid>
 
                 <!-- Settings page -->
@@ -246,9 +444,91 @@
                                     <StackPanel>
                                         <TextBlock Text="Names and words to watch for"/>
                                         <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,8"
-                                                   Text="Helps spell names right. Separate with commas, e.g. Gamecocks, Shane Beamer, Williams-Brice."/>
-                                        <TextBox x:Name="SetVocab" AcceptsReturn="True" TextWrapping="Wrap" Height="72"
+                                                   Text="Helps spell names right while transcribing. Separate with commas, e.g. Gamecocks, Shane Beamer, Williams-Brice."/>
+                                        <TextBox x:Name="SetVocab" AcceptsReturn="True" TextWrapping="Wrap" Height="64"
                                                  VerticalScrollBarVisibility="Auto" TextChanged="Setting_Changed"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Text="Cleanup" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <CheckBox x:Name="SetFillers" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                  Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Remove ums and uhs"/>
+                                            <TextBlock Style="{StaticResource Hint}" Text="Drops um, uh, er and repeated words like &quot;the the&quot;."/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Border Style="{StaticResource Separator}"/>
+                                    <TextBlock Text="Corrections"/>
+                                    <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,8"
+                                               Text="Fixes words the app often gets wrong. Applied to every new transcript."/>
+                                    <Grid Margin="0,0,0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="12"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="40"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="When it writes" Style="{StaticResource FieldHeader}"/>
+                                        <TextBlock Grid.Column="2" Text="Change it to" Style="{StaticResource FieldHeader}"/>
+                                    </Grid>
+                                    <ItemsControl x:Name="CorrectionsList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,0,0,6">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="12"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="40"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBox Text="{Binding From, UpdateSourceTrigger=PropertyChanged}" TextChanged="Setting_Changed"/>
+                                                    <TextBox Grid.Column="2" Text="{Binding To, UpdateSourceTrigger=PropertyChanged}" TextChanged="Setting_Changed"/>
+                                                    <Button Grid.Column="3" Tag="{Binding}" Click="RemoveCorrection_Click" Margin="6,0,0,0"
+                                                            Background="Transparent" BorderThickness="0" ToolTip="Remove">
+                                                        <TextBlock Text="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="10"/>
+                                                    </Button>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button Content="Add correction" HorizontalAlignment="Left" Margin="0,4,0,0" Click="AddCorrection_Click"/>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Text="Speakers" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Text="Regular voices"/>
+                                    <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,8"
+                                               Text="Names offered when you label speakers, like your hosts. Names you type on a clip are added here too."/>
+                                    <ItemsControl x:Name="RegularsList">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="12" Padding="10,3,4,3" Margin="0,0,6,6"
+                                                        Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding}" VerticalAlignment="Center"/>
+                                                        <Button Tag="{Binding}" Click="RemoveRegular_Click" Padding="6,2" Margin="4,0,0,0"
+                                                                Background="Transparent" BorderThickness="0" ToolTip="Remove">
+                                                            <TextBlock Text="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="9"/>
+                                                        </Button>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                        <TextBox x:Name="NewRegularBox" Width="220" KeyDown="NewRegular_KeyDown"/>
+                                        <Button Content="Add" Margin="8,0,0,0" Click="AddRegular_Click"/>
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -259,21 +539,43 @@
                                     <CheckBox x:Name="SetTimestamps" DockPanel.Dock="Right" VerticalAlignment="Center"
                                               Checked="Setting_Changed" Unchecked="Setting_Changed"/>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Start with timestamps on"/>
-                                        <TextBlock Style="{StaticResource Hint}" Text="Puts the time at the start of every line."/>
+                                        <TextBlock Text="Timestamps in text, on by default"/>
+                                        <TextBlock Style="{StaticResource Hint}" Text="Adds the time to each line when you copy or export."/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <TextBlock Text="App" Style="{StaticResource SectionTitle}"/>
+                            <Border Style="{StaticResource Card}">
+                                <DockPanel>
+                                    <CheckBox x:Name="SetCloseToTray" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                              Checked="Setting_Changed" Unchecked="Setting_Changed"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Keep running in the tray when I close the window"/>
+                                        <TextBlock Style="{StaticResource Hint}" Text="Lets a batch keep going. Quit from the tray icon's menu."/>
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
 
                             <TextBlock Text="Storage" Style="{StaticResource SectionTitle}"/>
                             <Border Style="{StaticResource Card}">
-                                <DockPanel>
-                                    <Button DockPanel.Dock="Right" Content="Open folder" VerticalAlignment="Center" Click="OpenModels_Click"/>
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Downloaded models"/>
-                                        <TextBlock x:Name="ModelsInfo" Style="{StaticResource Hint}"/>
-                                    </StackPanel>
-                                </DockPanel>
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="Open folder" VerticalAlignment="Center" Click="OpenModels_Click"/>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Downloaded models"/>
+                                            <TextBlock x:Name="ModelsInfo" Style="{StaticResource Hint}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Border Style="{StaticResource Separator}"/>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="Open folder" VerticalAlignment="Center" Click="OpenHistoryFolder_Click"/>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Saved transcripts"/>
+                                            <TextBlock x:Name="HistoryInfo" Style="{StaticResource Hint}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </StackPanel>
                             </Border>
                         </StackPanel>
                     </ScrollViewer>

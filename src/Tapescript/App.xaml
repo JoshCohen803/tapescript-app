@@ -4,6 +4,7 @@
              ThemeMode="Dark"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
         <SolidColorBrush x:Key="LiveBrush" Color="#FF4D4D"/>
         <SolidColorBrush x:Key="GoodBrush" Color="#6CCB5F"/>
